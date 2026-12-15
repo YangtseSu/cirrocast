@@ -42,6 +42,7 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::de::DeserializeOwned;
 use ureq::Agent;
 use ureq::ResponseExt as _;
+use ureq::tls::{TlsConfig, TlsProvider};
 
 use crate::cache::Clock;
 use crate::config::Network;
@@ -562,6 +563,17 @@ pub struct UreqTransport {
     credentialed: Agent,
 }
 
+/// The agent TLS config: `ureq` is built with `rustls-no-provider`, so the ring provider is set
+/// explicitly. `rustls` deprecates ring in favour of post-quantum aws-lc-rs, but aws-lc-rs pulls
+/// `aws-lc-sys` and cmake into the build.
+#[allow(deprecated)] // `ring::default_provider` is the only way to select ring.
+fn tls_config() -> TlsConfig {
+    TlsConfig::builder()
+        .provider(TlsProvider::Rustls)
+        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .build()
+}
+
 /// Builds one agent with the shared policy and the given redirect ceiling.
 fn build_agent(config: &Network, timeout: Duration, max_redirects: u32) -> Result<Agent> {
     // `max_redirects(0)` is the credential-safe default; the plain agent follows a bounded chain.
@@ -580,6 +592,7 @@ fn build_agent(config: &Network, timeout: Duration, max_redirects: u32) -> Resul
         .timeout_recv_body(Some(timeout))
         .max_redirects(max_redirects)
         .proxy(proxy)
+        .tls_config(tls_config())
         .build()
         .new_agent())
 }

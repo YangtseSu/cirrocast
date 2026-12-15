@@ -61,6 +61,9 @@ quick-xml = "0.42"
 ring = "0.17.14"
 rpassword = "7.5.4"
 rustix = { version = "1.1.6", features = ["termios"] }
+# The crypto provider for `ureq`'s `rustls-no-provider` feature: ring matches the existing rustls
+# stack; `ureq`'s own `rustls` feature bundles aws-lc-rs, which adds aws-lc-sys and cmake.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 sha2 = "0.11"
@@ -79,8 +82,10 @@ unicode-width = "0.2.2"
 # Default features are off on purpose: `gzip` (and `brotli`) install a transparent decoder that
 # sits *inside* `MAX_BODY_BYTES`'s `LimitReader`, so a small compressed response could inflate
 # without bound. Without them the cap bounds the bytes read off the socket, and `http.rs` refuses
-# any response that still declares a non-identity `Content-Encoding`.
-ureq = { version = "3.4.2", default-features = false, features = ["rustls"] }
+# any response that still declares a non-identity `Content-Encoding`. `rustls-no-provider` plus
+# `rustls-webpki-roots` keeps the crypto provider explicit (ring, configured in `http.rs`);
+# `ureq`'s `rustls` feature would enable aws-lc-rs and pull aws-lc-sys/cmake into the build.
+ureq = { version = "3.4.2", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 
 [dev-dependencies]
 assert_cmd = "2"
