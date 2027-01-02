@@ -62,20 +62,25 @@ exceptions = [
 
 [bans]
 # A second copy of one crate is a bug waiting to happen (two types that should be one). The
-# lockfile carries three duplicated names — `syn` 2/3, `windows-sys` 0.52/0.61 and `getrandom`
-# 0.2/0.4 — but only the first two need a skip entry: cargo-deny ignores a duplicate version whose
-# only dependent chain is reachable solely through a dev-dependency, and `getrandom` 0.4 arrives
-# through `tempfile`, which is dev-only, so the check never flags it. No skip entry is needed; it
-# is named here so the third duplicate is accounted for instead of looking overlooked.
+# lockfile carries four duplicated names — `syn` 2/3, `windows-sys` 0.52/0.61/0.101,
+# `windows-link` 0.2/0.101 and `getrandom` 0.2/0.4 — but only the first three need a skip entry:
+# cargo-deny ignores a duplicate version whose only dependent chain is reachable solely through a
+# dev-dependency, and `getrandom` 0.4 arrives through `tempfile`, which is dev-only, so the check
+# never flags it. No skip entry is needed; it is named here so the fourth duplicate is accounted
+# for instead of looking overlooked.
 multiple-versions = "deny"
 wildcards = "deny"
 skip = [
     # `syn` 2/3: proc-macro build-time only; the versions are chosen by our macro dependencies.
     { crate = "syn@2.0.119", reason = "proc-macro dependency of clap/serde/nix; build-time only" },
-    { crate = "syn@3.0.6", reason = "proc-macro dependency of newer crates; build-time only" },
-    # `windows-sys` 0.52/0.61: Windows-only dependency trees, invisible on this platform.
+    { crate = "syn@3.0.10", reason = "proc-macro dependency of newer crates; build-time only" },
+    # `windows-sys` 0.52/0.61/0.101 and `windows-link` 0.2/0.101: Windows-only dependency trees,
+    # invisible on this platform.
     { crate = "windows-sys@0.52.0", reason = "Windows-only; version chosen by etcetera's dependencies" },
     { crate = "windows-sys@0.61.2", reason = "Windows-only; version chosen by tempfile/rustix" },
+    { crate = "windows-sys@0.101.0", reason = "Windows-only; version chosen by rpassword 8" },
+    { crate = "windows-link@0.2.1", reason = "Windows-only; version chosen by windows-core 0.62" },
+    { crate = "windows-link@0.101.0", reason = "Windows-only; version chosen by windows-sys 0.101" },
 ]
 
 [sources]
